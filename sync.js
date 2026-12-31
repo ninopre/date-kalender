@@ -64,7 +64,16 @@
   };
   window.claude = { use: async (n) => (n === "db" ? db : null) };
   setInterval(() => { if (!document.hidden && state) load(); }, 20000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && code) load(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (code) load(); fresh(); } });
+  // Bleibt die App im Hintergrund offen, holt sie sich beim Zurückkommen die neue Version.
+  const ver = (t) => t.match(/sync\.js\?v=(\d+)/)?.[1];
+  const mine = ver(document.currentScript.src);
+  async function fresh() {
+    try {
+      const v = ver(await (await fetch("./", { cache: "no-store" })).text());
+      if (v && v !== mine && !document.querySelector("dialog[open]")) location.reload();
+    } catch {}
+  }
 
   // --- Push ---
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -84,16 +93,27 @@
     sub ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(state.key) });
     return api({ op: "sub", sub: sub.toJSON(), hello });
   }
+  // Direkt nach dem Code (und bei jedem Öffnen, bis es entschieden ist) einmal groß fragen.
   let asked = false;
+  function first(t, btn) {
+    if (asked) return;
+    asked = true;
+    $("puX").textContent = t; $("puJ").hidden = !btn; $("puN").textContent = btn ? "Später" : "Verstanden";
+    $("dPush").showModal();
+  }
+  $("puN").onclick = () => $("dPush").close();
+  $("puJ").onclick = () => { $("bellB").click(); $("dPush").close(); };
   function bell() {
     const o = state.names[state.me === "a" ? "b" : "a"];
-    if (ios && !home) return show("Für Benachrichtigungen: unten auf Teilen tippen, dann „Zum Home-Bildschirm“. Danach den Kalender von dort öffnen.", false);
+    if (ios && !home) {
+      const t = "Für Benachrichtigungen: unten auf Teilen tippen, dann „Zum Home-Bildschirm“. Danach den Kalender von dort öffnen und den Code noch einmal eingeben.";
+      show(t, false); return first(t, false);
+    }
     if (!can) return show("Dieser Browser kann keine Benachrichtigungen. Öffne den Link in Chrome oder Safari.", false);
     if (Notification.permission === "denied") return show("Benachrichtigungen sind blockiert. Erlaube sie in den Einstellungen deines Handys für den Date-Kalender.", false);
     if (Notification.permission === "granted") { show(""); subscribe(false).catch((e) => { console.error(e); show("Benachrichtigungen sind gerade nicht verbunden.", true); }); return; }
     show(`Hol dir eine Nachricht, sobald ${o} etwas einträgt.`, true);
-    // Handys erlauben die Frage nur nach einem Tippen: darum beim ersten Tippen von selbst fragen.
-    if (!asked) { asked = true; document.addEventListener("click", (e) => { if (!e.target.closest("#bellB") && Notification.permission === "default") $("bellB").click(); }, { once: true, capture: true }); }
+    first(`Tipp auf „Einschalten“ und dann auf „Erlauben“. Dann bekommst du sofort eine Nachricht, wenn ${o} etwas einträgt.`, true);
   }
   $("bellB").onclick = async () => {
     $("bellB").disabled = true;
