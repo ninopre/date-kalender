@@ -65,7 +65,7 @@ dialog .quick{padding:0 0 14px}
 .names{background:none;text-decoration:underline;padding:0 8px;font-weight:600}
 </style>
 <div id="cal"></div><div class="sum" id="sum"></div>
-<button class="names" id="names">Eure Namen ändern</button>
+<button class="names" id="names">Eure Namen ändern</button><button class="names" id="out" hidden></button>
 </main>
 <style>
 dialog{border:0;padding:18px 16px 24px;margin:auto auto 0;width:100%;max-width:560px;max-height:92dvh;overflow:auto;border-radius:26px 26px 0 0;background:var(--card);color:var(--ink)}
@@ -111,8 +111,8 @@ input,textarea{width:100%;font-size:16px;padding:11px 12px;border:2px solid var(
 <label for="na">Name 1</label><input id="na" maxlength="20" required><label for="nb">Name 2</label><input id="nb" maxlength="20" required>
 <div class="act"><button class="go">Speichern</button></div></form></dialog>
 <dialog id="dCode" aria-labelledby="coT"><form id="fc"><div class="hd"><h2 id="coT">Dein Zugang</h2></div>
-<label for="co">Füge deinen persönlichen Link oder Code ein</label><input id="co" autocomplete="off" autocapitalize="none" spellcheck="false" required><p id="coE" role="alert"></p>
-<div class="act"><button class="go">Öffnen</button></div></form></dialog>
+<label for="co">Euer 8-stelliger Code</label><input id="co" inputmode="numeric" autocomplete="off" autocapitalize="none" spellcheck="false" required><p id="coE" role="alert"></p>
+<div class="act"><button class="go" data-ich="a">Ich bin Nino</button><button class="go" data-ich="b">Ich bin Frizzi</button></div></form></dialog>
 <div id="toast" popover="manual" role="status"><span id="toT"></span><button id="toU">Rückgängig</button></div>
 
 <script src="./sync.js"></script>

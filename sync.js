@@ -6,7 +6,8 @@
   let code = "";
   try { code = localStorage.getItem("code") || ""; } catch {}
   const useCode = (c) => { code = c; try { localStorage.setItem("code", c); } catch {} };
-  if (location.hash.startsWith("#k=")) useCode(read(location.hash));
+  // Ein gespeicherter Zugang geht vor, damit ein alter Link auf dem Startbildschirm nicht stört.
+  if (!code && location.hash.startsWith("#k=")) useCode(read(location.hash));
 
   let state = null, last = "";
   const evL = [], naL = [], erL = [];
@@ -19,12 +20,26 @@
   function ask() { if (!$("dCode").open) { $("msg").hidden = true; $("dCode").showModal(); } }
   $("dCode").addEventListener("cancel", (e) => e.preventDefault());
   $("fc").onsubmit = async (e) => {
-    e.preventDefault(); $("coE").textContent = "";
-    const c = read($("co").value);
-    const r = await fetch(API, { headers: { "x-code": c }, cache: "no-store" }).catch(() => null);
-    if (r?.ok) { useCode(c); $("dCode").close(); load(); }
-    else $("coE").textContent = r?.status === 401 ? "Der Code stimmt nicht. Kopier den ganzen Link." : "Keine Verbindung. Versuch es noch mal.";
+    e.preventDefault();
+    const v = $("co").value, pin = v.replace(/[\s.-]/g, ""), isPin = /^\d{8}$/.test(pin), err = (t) => { $("coE").textContent = t; };
+    err("");
+    if (/^\d+$/.test(pin) && !isPin) return err("Der Code hat 8 Zahlen.");
+    const go = [...$("fc").querySelectorAll("[data-ich]")];
+    go.forEach((b) => (b.disabled = true));
+    try {
+      const c = read(v);
+      const r = await fetch(API, isPin
+        ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "login", pin, who: e.submitter?.dataset.ich === "b" ? "b" : "a" }) }
+        : { headers: { "x-code": c }, cache: "no-store" });
+      if (r.status === 429) return err("Zu viele Versuche. Warte 15 Minuten.");
+      if (r.status === 401) return err("Der Code stimmt nicht.");
+      if (!r.ok) throw new Error("server " + r.status);
+      useCode(isPin ? (await r.json()).token : c);
+      $("co").value = ""; $("dCode").close(); load();
+    } catch (x) { console.error(x); err("Keine Verbindung. Versuch es noch mal."); }
+    finally { go.forEach((b) => (b.disabled = false)); }
   };
+  $("out").onclick = () => { try { localStorage.removeItem("code"); } catch {} history.replaceState(null, "", location.pathname); location.reload(); };
 
   const evSnap = () => ({ docs: state.events.map(({ id, ...d }) => ({ id, data: () => d })) });
   const naSnap = () => ({ exists: true, data: () => state.names });
@@ -35,7 +50,7 @@
         const s = await api(), t = JSON.stringify([s.names, [...s.events].sort((a, b) => (a.id < b.id ? -1 : 1))]);
         const first = !state; state = s;
         if (t !== last) { last = t; naL.forEach((f) => f(naSnap())); evL.forEach((f) => f(evSnap())); }
-        if (first) bell();
+        if (first) { bell(); $("out").textContent = `Du bist ${s.names[s.me]}. Person wechseln`; $("out").hidden = false; }
       } catch (e) { if (!state && e.message !== "code") erL.forEach((f) => f(e)); }
       finally { busy = null; }
     })();
