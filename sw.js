@@ -4,7 +4,7 @@ self.addEventListener("push", (e) => {
   let m = {};
   try { m = e.data.json(); } catch {}
   e.waitUntil(Promise.all([
-    self.registration.showNotification(m.title || "Date-Kalender", { body: m.body || "Es gibt etwas Neues.", tag: m.tag, renotify: !!m.tag, icon: "./icon-192.png" }),
+    self.registration.showNotification(m.title || "Date-Kalender", { body: m.body || "Es gibt etwas Neues.", tag: m.tag, renotify: !!m.tag, icon: "./pfirsich-192.png" }),
     self.clients.matchAll({ type: "window" }).then((l) => l.forEach((c) => c.postMessage("neu"))),
   ]));
 });
