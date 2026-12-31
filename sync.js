@@ -84,6 +84,7 @@
     sub ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(state.key) });
     return api({ op: "sub", sub: sub.toJSON(), hello });
   }
+  let asked = false;
   function bell() {
     const o = state.names[state.me === "a" ? "b" : "a"];
     if (ios && !home) return show("Für Benachrichtigungen: unten auf Teilen tippen, dann „Zum Home-Bildschirm“. Danach den Kalender von dort öffnen.", false);
@@ -91,6 +92,8 @@
     if (Notification.permission === "denied") return show("Benachrichtigungen sind blockiert. Erlaube sie in den Einstellungen deines Handys für den Date-Kalender.", false);
     if (Notification.permission === "granted") { show(""); subscribe(false).catch((e) => { console.error(e); show("Benachrichtigungen sind gerade nicht verbunden.", true); }); return; }
     show(`Hol dir eine Nachricht, sobald ${o} etwas einträgt.`, true);
+    // Handys erlauben die Frage nur nach einem Tippen: darum beim ersten Tippen von selbst fragen.
+    if (!asked) { asked = true; document.addEventListener("click", (e) => { if (!e.target.closest("#bellB") && Notification.permission === "default") $("bellB").click(); }, { once: true, capture: true }); }
   }
   $("bellB").onclick = async () => {
     $("bellB").disabled = true;
