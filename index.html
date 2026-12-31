@@ -123,6 +123,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 // Eigenes, neutrales Me-time-Symbol
 const ME='<svg class="ico" viewBox="0 0 32 32" role="img" aria-label="Me time"><g transform="rotate(35 16 16)"><path d="M16 1.500c3.300 0 5.300 2.300 5.300 5.600 0 2.700-1.500 4.200-1.500 6.500 0 2 1.700 3.200 1.700 6.400v5.500c0 3.200-2.300 5-5.500 5s-5.500-1.800-5.500-5V20c0-3.200 1.700-4.400 1.700-6.400 0-2.300-1.500-3.800-1.500-6.500 0-3.300 2-5.600 5.300-5.600z" fill="url(#meG)" stroke="#7a0b3f" stroke-width=".9"/><path d="M10.500 20.800q5.500 1.800 11 0v1.700q-5.500 1.800-11 0z" fill="url(#meR)"/><path d="M13.200 5.200c.3-1.200 1-1.900 2-2.100M13.600 15.200c-.2 1.300-.9 2-1.200 3.600" stroke="#fff" stroke-opacity=".85" stroke-width="1.200" stroke-linecap="round" fill="none"/><circle cx="16" cy="26.300" r="1.700" fill="#fff" fill-opacity=".9"/><path d="M16 25.400v1.800M15.100 26.300h1.800" stroke="#c2125f" stroke-width=".6"/></g><path d="M28 11q2.200 2.700.5 6M4 21q-2.200-2.700-.5-6" fill="none" stroke="#ff2e86" stroke-width="1.800" stroke-linecap="round"/></svg>';
 const ZI='<svg class="ico zi" viewBox="0 0 32 32" role="img" aria-label="Zittern"><path d="M4.500 11q-2 2 0 4t0 4M27.500 11q2 2 0 4t0 4" fill="none" stroke="#ff2e86" stroke-width="1.900" stroke-linecap="round"/><path d="M16 27C9.500 22.500 7 19.300 7 15.600c0-5.200 6.600-6.700 9-2.200 2.400-4.500 9-3 9 2.200 0 3.700-2.500 6.900-9 11.400z" fill="url(#meG)" stroke="#7a0b3f" stroke-width=".9"/><path d="M9.700 15.200c.1-1.500.9-2.400 2.100-2.700" fill="none" stroke="#fff" stroke-width="1.400" stroke-linecap="round"/><path d="M16 8.300C13 4.500 9.200 4.300 9.400 7.700s3.700 3.600 6.600.6c2.900 3 6.400 2.800 6.600-.6S19 4.500 16 8.300z" fill="#ffd0e4" stroke="#7a0b3f" stroke-width=".9" stroke-linejoin="round"/><circle cx="16" cy="8.300" r="1.500" fill="#ff5fa5" stroke="#7a0b3f" stroke-width=".8"/><path d="M12.700 17.800q.8-1 1.600 0M17.700 17.800q.8-1 1.600 0M14.700 20q1.300 1.300 2.600 0" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round"/></svg>';
+// Chilis und Tropfen sind eine Bewertung (wie gut, 1 bis 5), keine Anzahl. Bewusst ohne Wort in der App.
 // Wie viel war’s? Alte Einträge mit „Viele Tropfen“ zählen als „viel“.
 const MENGE=['','wenig','geht so','okay','viel','richtig viel'],men=e=>Math.max(0,Math.min(5,e.menge|0))||(e.nass?4:0);
 const zit=e=>Math.max(0,Math.min(5,e.zitter|0));
@@ -154,7 +155,7 @@ function draw(){
     const st=mon(new Date(y,m,1)),n=Math.ceil(((new Date(y,m,1).getDay()+6)%7+new Date(y,m+1,0).getDate())/7)*7;
     let h='<div class="wd">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="month">';
     for(let i=0;i<n;i++){const d=plus(st,i),k=iso(d),l=on(k),c=Math.max(0,...l.map(chi)),w=Math.max(0,...l.map(spl)),q=l.flatMap(icons);
-      h+=`<button class="day${d.getMonth()!==m?' out':''}${k===t?' now':''}" data-day="${k}" aria-label="${fmt(k,{day:'numeric',month:'long'})}, ${l.length} Einträge"><span class="num">${d.getDate()}</span><span class="ems">${q.slice(0,q.length>4?3:4).map(x=>'<span>'+x+'</span>').join('')}${q.length>4?'<b style="font-size:14px">+'+(q.length-3)+'</b>':''}</span>${c||w?'<span class="ch">'+[c&&'🌶️ '+c,w&&'💦 '+w].filter(Boolean).join('<br>')+'</span>':''}</button>`}
+      h+=`<button class="day${d.getMonth()!==m?' out':''}${k===t?' now':''}" data-day="${k}" aria-label="${fmt(k,{day:'numeric',month:'long'})}, ${l.length} Einträge"><span class="num">${d.getDate()}</span><span class="ems">${q.slice(0,q.length>4?3:4).map(x=>'<span>'+x+'</span>').join('')}${q.length>4?'<b style="font-size:14px">+'+(q.length-3)+'</b>':''}</span>${c||w?'<span class="ch">'+[c&&'🌶️ '+c+'/5',w&&'💦 '+w+'/5'].filter(Boolean).join('<br>')+'</span>':''}</button>`}
     $('cal').innerHTML=h+'</div>';
   }else{
     const e=plus(s,6);
@@ -182,7 +183,7 @@ function drawEd(){
   $('qEd').hidden=!!ed.id;
   $('kinds').innerHTML=KINDS.filter(k=>me?k[0]==='me':k[0]!=='me'&&(k[0]!=='couch'||ed.kind==='couch')).map(k=>`<button type="button" data-k="${k[0]}" aria-pressed="${k[0]===ed.kind}">${k[1]||ME} ${k[2]}</button>`).join('');
   const sp=ed.kind==='spicy';for(const i of['tB','hB','emoB','nB'])$(i).hidden=sp;$('dB').hidden=sp&&!ed.pick;$('whoB').hidden=!me;$('spB').hidden=me;
-  $('chiL').textContent='Orgasmen '+nm.b+(ed.chili?': '+ed.chili:'');$('splL').textContent='Orgasmen '+nm.a+(ed.spritz?': '+ed.spritz:'');
+  $('chiL').textContent=nm.b;$('splL').textContent=nm.a;
   $('menL').textContent=nm.b+' sagt: Wie viel war’s?'+(ed.menge?' '+MENGE[ed.menge][0].toUpperCase()+MENGE[ed.menge].slice(1):'');
   $('men').innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-m="${i}" class="${i<=ed.menge?'on':''}" aria-pressed="${i===ed.menge}" aria-label="${i} von 5, ${MENGE[i]}">🌊</button>`).join('');
   $('zit').innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-z="${i}" class="${i<=ed.zitter?'on':''}" aria-pressed="${i===ed.zitter}" aria-label="Zittern ${i} von 5">${ZI}</button>`).join('');$('ziL').textContent=ed.zitter?'Zittern: '+ed.zitter+' von 5':'Zittern';
