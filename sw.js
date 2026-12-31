@@ -12,3 +12,9 @@ self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((l) => (l[0] ? l[0].focus() : self.clients.openWindow("./"))));
 });
+// Immer zuerst nach der neuesten Version fragen, damit Änderungen sofort ankommen.
+self.addEventListener("fetch", (e) => {
+  const r = e.request;
+  if (r.method !== "GET" || new URL(r.url).origin !== self.location.origin) return;
+  e.respondWith(fetch(r.url, { cache: "no-cache", credentials: "same-origin" }).catch(() => fetch(r)));
+});
